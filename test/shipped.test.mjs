@@ -276,19 +276,47 @@ test('installFetchGuard 装上后可卸载，且不覆盖别人后装的 fetch',
     const installedState = guard.guardState();
     assert.equal(installedState.installed, true);
 
-    // 重复安装返回同一个 uninstall（不叠加包装）
+    // 重复安装不叠加包装：fetch 仍只有一层 guard
+    const guardedOnce = globalThis.fetch;
     const uninstallAgain = guard.installFetchGuard({});
-    assert.equal(uninstallAgain, uninstall);
+    assert.equal(globalThis.fetch, guardedOnce, '重复安装不得再包一层 fetch');
+    assert.equal(guard.guardState().installed, true);
 
     // 模拟别人在我们之后又换掉了 fetch
     const later = async () => new Response('later', { status: 200 });
     globalThis.fetch = later;
     uninstall();
+    uninstallAgain();
     assert.equal(globalThis.fetch, later, '不得把别人后装的 fetch 还原掉');
 
     globalThis.fetch = spy;
     const u2 = guard.installFetchGuard({});
     u2();
+    assert.equal(globalThis.fetch, spy);
+    assert.equal(guard.guardState().installed, false);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('profile reload 顺序（先挂新的、再拆旧的）不会把 guard 拆掉', async () => {
+  const original = globalThis.fetch;
+  const { spy } = makeFetchSpy();
+  globalThis.fetch = spy;
+
+  try {
+    const disposeOld = guard.installFetchGuard({});
+    // reload：新 fiber 先装
+    const disposeNew = guard.installFetchGuard({});
+    const afterReload = globalThis.fetch;
+    // 旧 fiber 的 dispose 随后才跑
+    disposeOld();
+
+    assert.equal(globalThis.fetch, afterReload, '旧 dispose 不得拆掉新装的 guard');
+    assert.equal(guard.guardState().installed, true);
+
+    // 新 fiber 自己 dispose 时才真正还原
+    disposeNew();
     assert.equal(globalThis.fetch, spy);
     assert.equal(guard.guardState().installed, false);
   } finally {
