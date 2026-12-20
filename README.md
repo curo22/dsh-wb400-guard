@@ -389,6 +389,8 @@ node scripts/compare-vendor.mjs . "$env:USERPROFILE\.dsh\profiles\desktop\vendor
 
 - [推广文案包 PROMO.md](PROMO.md) —— 一句话简介、各平台发布帖、标签建议，随手转发用
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) —— 本插件服务的宿主
+- [agent-quota-doctor](https://github.com/curo22/agent-quota-doctor) —— 零依赖本地 Agent 额度防爆与三池分流体检工具
+- [curo22 工程工作台](https://curo22.github.io) —— 多智能体免费池分流远程部署与自动化脚本定制
 
 ## 许可
 
